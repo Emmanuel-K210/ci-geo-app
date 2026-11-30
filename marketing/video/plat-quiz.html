@@ -115,7 +115,9 @@
         "Placali",
         "Sauce graine",
         "Sauce arachide",
-        "Foutou",
+        // No "Foutou": it shows in the sauce photos, it would be a second
+        // right answer.
+        "Sauce claire",
       ]
       const QUESTIONS = [
         { photo: "alloco-2", good: "Alloco" },
@@ -124,14 +126,35 @@
         { photo: "kedjenou", good: "Kédjénou" },
         { photo: "garba", good: "Garba" },
       ]
+      /** The dish in each photo, for ?photos=id,id,… */
+      const DISH = {
+        attieke: "Attiéké",
+        "attieke-2": "Attiéké",
+        garba: "Garba",
+        alloco: "Alloco",
+        "alloco-2": "Alloco",
+        kedjenou: "Kédjénou",
+        placali: "Placali",
+        "placali-2": "Placali",
+        "sauce-graine": "Sauce graine",
+        "sauce-graine-2": "Sauce graine",
+        "sauce-arachide": "Sauce arachide",
+      }
       /** Seconds from a question to its answer on screen. */
       const ANSWER = 3.6
+      // ?mode=comment — time to think and no answer shown: viewers write
+      // theirs in the comments.
+      const COMMENT = PARAMS.get("mode") === "comment"
+      const THINK = COMMENT ? 8 : ANSWER
 
       setup.push(async () => {
         const credits = await fetch("photos/plats.json").then((r) => r.json())
         const zeze = await ZEZE
         const rng = seededRng(Number(PARAMS.get("seed") ?? 7))
-        const list = QUESTIONS.map((q) => ({
+        const chosen = PARAMS.get("photos")
+          ?.split(",")
+          .map((photo) => ({ photo, good: DISH[photo] }))
+        const list = (chosen ?? QUESTIONS).map((q) => ({
           ...q,
           options: shuffle(
             [
@@ -154,6 +177,13 @@
         list.forEach((q, i) => {
           starts.push(clock)
           effect("whoosh", clock - 0.15)
+          if (COMMENT) {
+            for (const k of [3, 2, 1]) effect("tick", clock + THINK - k)
+            zeze.mood(clock, "think")
+            if (i === 1) zeze.say(3, clock + 2.5, "think")
+            clock += THINK + 0.6
+            return
+          }
           for (const k of [0.6, 1.6, 2.6]) effect("tick", clock + k)
           effect("ding", clock + ANSWER)
           zeze.mood(clock, "think")
@@ -172,14 +202,14 @@
         const end = clock
         effect("whoosh", end - 0.15)
         zeze.mood(end, "idle")
-        const finale = end + 2.6
+        const finale = end + (COMMENT ? 4.2 : 2.6)
         const byeEnd = zeze.say(7, finale + 0.7, "happy")
 
         const html = [
           `<div data-in="0" data-out="${INTRO}" data-fadein="0.01" class="layer center" style="padding-bottom:280px">
             <span data-in="0.1" data-fx="pop" class="badge" style="font-size:50px">Cuisine ivoirienne</span>
             <p data-in="0.4" data-fx="up" class="big" style="font-size:118px">Devine<br><span class="accent">le plat</span></p>
-            <p data-in="0.9" data-fx="fade" class="story" style="font-size:46px;color:var(--muted)">5 photos · 3 secondes chacune 👇</p>
+            <p data-in="0.9" data-fx="fade" class="story" style="font-size:46px;color:var(--muted)">${COMMENT ? "Tes réponses en commentaire ✍️" : `${list.length} photos · 3 secondes chacune 👇`}</p>
           </div>`,
         ]
         list.forEach((q, i) => {
@@ -190,7 +220,7 @@
             <div data-in="${s}" data-out="${next}" data-fadein="0.25" class="q" id="q${i}">
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <span class="eyebrow" style="font-size:30px">Quel est ce plat&nbsp;?</span>
-                <span class="eyebrow" style="font-size:30px;color:var(--muted)">${i + 1} / 5</span>
+                <span class="eyebrow" style="font-size:30px;color:var(--muted)">${i + 1} / ${list.length}</span>
               </div>
               <div class="frame"><img id="img${i}" src="photos/${q.photo}.jpg" alt=""><p class="credit">Photo : ${photo.artist} · ${photo.license} · Wikimedia Commons</p></div>
               <div class="timer"><i id="timer${i}"></i></div>
@@ -206,8 +236,13 @@
         })
         html.push(`
           <div data-in="${end}" data-out="${finale}" data-fadein="0.2" class="layer center" style="padding-bottom:280px">
-            <p data-in="${end + 0.1}" data-fx="pop" class="big" style="font-size:110px">Ton score&nbsp;?</p>
-            <p data-in="${end + 0.4}" data-fx="up" class="story" style="font-size:54px">Dis-le en commentaire 👇<br><span style="color:var(--muted)">Et ton plat préféré&nbsp;?</span></p>
+            ${
+              COMMENT
+                ? `<p data-in="${end + 0.1}" data-fx="pop" class="big" style="font-size:110px">Tes réponses&nbsp;?</p>
+            <p data-in="${end + 0.4}" data-fx="up" class="story" style="font-size:54px">Écris-les en commentaire 👇<br>1… 2… 3…<br><span style="color:var(--muted)">Les réponses demain 👀</span></p>`
+                : `<p data-in="${end + 0.1}" data-fx="pop" class="big" style="font-size:110px">Ton score&nbsp;?</p>
+            <p data-in="${end + 0.4}" data-fx="up" class="story" style="font-size:54px">Dis-le en commentaire 👇<br><span style="color:var(--muted)">Et ton plat préféré&nbsp;?</span></p>`
+            }
           </div>`)
         html.push(endCard(finale, "Toute la culture ivoirienne"))
         html.push(
@@ -224,11 +259,11 @@
         onFrame.push((t) => {
           list.forEach((q, i) => {
             const s = starts[i]
-            const reveal = t >= s + ANSWER
+            const reveal = !COMMENT && t >= s + ANSWER
             document.getElementById(`timer${i}`).style.width =
-              `${(1 - span(t, s + 0.6, s + ANSWER)) * 100}%`
+              `${(1 - span(t, s + 0.6, s + THINK)) * 100}%`
             document.getElementById(`img${i}`).style.transform =
-              `scale(${1.03 + 0.06 * span(t, s, s + 4.4)})`
+              `scale(${1.03 + 0.06 * span(t, s, s + THINK + 0.8)})`
             for (const opt of document.querySelectorAll(`#q${i} .opt`)) {
               const good = opt.dataset.good === "true"
               opt.style.background = reveal && good ? "#0b7a4b" : "#fff"
@@ -239,7 +274,11 @@
           })
         })
         window.duration = Math.max(finale + 3.4, byeEnd + 0.6)
-        window.caption = { plats: list.map((q) => q.good) }
+        window.caption = {
+          answers: list.map(
+            (q) => `${"ABCD"[q.options.indexOf(q.good)]} (${q.good})`
+          ),
+        }
       })
     </script>
   </body>
