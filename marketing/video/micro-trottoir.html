@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Culture Ivoire · micro-trottoir</title>
+    <link rel="stylesheet" href="poster.css" />
+    <link rel="stylesheet" href="scene.css" />
+    <script src="scene.js"></script>
+    <script src="data.js"></script>
+    <script src="zeze.js"></script>
+    <script src="stickman.js"></script>
+    <style>
+      #stage {
+        position: absolute;
+        inset: 0;
+      }
+      .sub {
+        position: absolute;
+        left: 60px;
+        right: 60px;
+        top: 250px;
+        padding: 26px 34px 30px;
+        border-radius: 34px;
+        background: #fff;
+        box-shadow: 0 16px 40px rgba(23, 36, 30, 0.18);
+      }
+      .sub b {
+        display: block;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 28px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .sub p {
+        margin: 10px 0 0;
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 700;
+        font-size: 54px;
+        line-height: 1.12;
+        color: #17241e;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <script>
+      // ?ep=1 — a street interview with stick figures: the reporter asks,
+      // a first passer-by gets it wrong, a second one gets it right, and the
+      // viewer is asked to answer in the comments. Voices: ?durations= from
+      // the job's recorded clips (ids r1, a1, r2, a2, r3), else reading time.
+      const WHO = {
+        reporter: { label: "Le reporter", color: "#e0680a" },
+        young: { label: "Le jeune", color: "#0b7a4b" },
+        woman: { label: "La maman", color: "#0b7a4b" },
+        elder: { label: "Le vieux", color: "#0b7a4b" },
+      }
+      const EPISODES = {
+        1: {
+          first: "young",
+          second: "woman",
+          lines: [
+            "Bonjour ! Question : quelle est la capitale politique de la Côte d'Ivoire ?",
+            "Facile ! C'est Abidjan, non ?",
+            "Eh non ! Et vous, madame ?",
+            "Abidjan, c'est la capitale économique. La capitale politique, c'est Yamoussoukro !",
+            "Bravo ! Et toi, tu savais ? Dis-le en commentaire !",
+          ],
+        },
+        2: {
+          first: "young",
+          second: "elder",
+          lines: [
+            "Bonjour ! Combien de districts compte la Côte d'Ivoire ?",
+            "Euh… trente et un ? Non, cinquante ?",
+            "Pas du tout ! Et vous, papa ?",
+            "Quatorze, mon fils : douze districts et deux districts autonomes, Abidjan et Yamoussoukro.",
+            "Exact ! Et toi, tu le savais ? Dis-le en commentaire !",
+          ],
+        },
+        3: {
+          first: "elder",
+          second: "young",
+          lines: [
+            "Bonjour ! Question facile : c'est quoi, le garba ?",
+            "Le garba ? C'est une danse, non ?",
+            "Eh non, papa ! Et toi, jeune homme ?",
+            "Ah, ça c'est mon repas : de l'attiéké avec du thon frit, du piment et de l'oignon !",
+            "Voilà ! Et toi, tu manges ton garba avec quoi ? Dis-le en commentaire !",
+          ],
+        },
+      }
+      const IDS = ["r1", "a1", "r2", "a2", "r3"]
+      const REPORTER_X = 300
+      const GUEST_X = 770
+
+      setup.push(async () => {
+        const zeze = await ZEZE
+        const n = Number(PARAMS.get("ep") ?? 1)
+        const ep = EPISODES[n]
+        const speakers = [
+          "reporter",
+          ep.first,
+          "reporter",
+          ep.second,
+          "reporter",
+        ]
+
+        // The timeline follows the voices; without them, the reading time.
+        const lines = []
+        let clock = 0.3
+        ep.lines.forEach((text, i) => {
+          if (i === 3) clock += 1.6 // the second passer-by walks in
+          const end = say(IDS[i], text, clock)
+          const stop = voiceLength(IDS[i])
+            ? end
+            : clock + Math.max(1.4, text.length / 14.5)
+          lines.push({ who: speakers[i], text, at: clock, end: stop })
+          clock = stop + 0.25
+        })
+        const [ask, wrong, no, right, outro] = lines
+        const swap = no.at + 0.2 // first passer-by leaves, second comes
+        const E = outro.end + 0.6
+        effect("pop", 0.05)
+        effect("buzz", no.at - 0.05)
+        effect("whoosh", swap)
+        effect("ding", right.end + 0.05)
+        const byeEnd = zeze.say(7, E + 0.7, "happy")
+
+        document.getElementById("scene").innerHTML = `
+          <div class="layer">${street()}</div>
+          <svg id="stage" viewBox="0 0 1080 1920"></svg>
+          <div data-in="-0.05" data-fadein="0.01" data-out="${E}" style="position:absolute;left:60px;top:140px">
+            <span class="badge" style="font-size:40px">🎤 Micro-trottoir · Épisode ${n}</span>
+          </div>
+          <div data-in="-0.05" data-fadein="0.01" data-out="${E}" class="sub" id="sub"><b id="who"></b><p id="say"></p></div>
+          ${endCard(E, "Teste-toi sur Culture Ivoire")}
+          ${zeze.place({ left: 60, top: 1330, size: 250, from: E + 0.4 })}`
+
+        const stage = document.getElementById("stage")
+        const talking = (who, t) =>
+          lines.find((l) => l.who === who && t >= l.at && t < l.end)
+        const mouth = (who, t) =>
+          talking(who, t) ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11)) : 0
+        const ease = (v) => v * v * (3 - 2 * v)
+        const walkTo = (t, from, to, start, length) => {
+          const k = Math.max(0, Math.min(1, (t - start) / length))
+          return {
+            x: from + (to - from) * ease(k),
+            walk: k > 0 && k < 1 ? (t - start) * 9 : 0,
+          }
+        }
+
+        onFrame.push((t) => {
+          // The line on screen: the one being said, else the last one.
+          const line =
+            [...lines].reverse().find((l) => t >= l.at - 0.3) ?? lines[0]
+          document.getElementById("who").textContent = WHO[line.who].label
+          document.getElementById("who").style.color = WHO[line.who].color
+          document.getElementById("say").textContent = line.text
+
+          // The reporter holds the mic to whoever speaks.
+          const own = talking("reporter", t)
+          const mic = own ? 2.55 : 1.5
+          const reporter = stickman({
+            x: REPORTER_X,
+            look: "reporter",
+            talk: mouth("reporter", t),
+            arms: [0.25 + Math.sin(t * 2) * 0.05, mic],
+            mood: t >= right.end ? "happy" : "idle",
+            bob: Math.sin(t * 2.4) * 3,
+          })
+          // First passer-by: there from the start, leaves after the buzz.
+          const out = walkTo(t, GUEST_X, 1300, swap, 1.1)
+          const firstTalks = talking(ep.first, t)
+          const first = stickman({
+            x: out.x,
+            look: ep.first,
+            facing: out.walk ? 1 : -1,
+            walk: out.walk,
+            talk: mouth(ep.first, t),
+            arms: firstTalks
+              ? [0.2, 1.0 + Math.sin(t * 7) * 0.35]
+              : t >= no.at
+                ? [0.1, 0.1]
+                : [0.2, 0.25],
+            mood: t >= no.at ? "sad" : "idle",
+            bob: Math.sin(t * 2.1 + 1) * 3,
+          })
+          // Second passer-by: walks in, answers, cheers.
+          const inn = walkTo(t, 1300, GUEST_X, swap + 0.5, 1.1)
+          const cheering = t >= right.end && t < right.end + 1.2
+          const second = stickman({
+            x: inn.x,
+            look: ep.second,
+            facing: -1,
+            walk: inn.walk,
+            talk: mouth(ep.second, t),
+            arms: talking(ep.second, t)
+              ? [0.2, 1.1 + Math.sin(t * 6) * 0.35]
+              : cheering
+                ? [2.7, 2.7]
+                : [0.2, 0.25],
+            mood: t >= right.end ? "happy" : "idle",
+            bob: cheering ? -Math.abs(Math.sin((t - right.end) * 8)) * 40 : 0,
+          })
+          stage.innerHTML = reporter + first + second
+          stage.style.opacity = String(1 - span(t, E - 0.3, E))
+        })
+        window.duration = Math.max(E + 3.2, byeEnd + 0.6)
+        window.caption = { episode: n, lines: ep.lines }
+      })
+    </script>
+  </body>
+</html>

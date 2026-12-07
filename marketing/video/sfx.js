@@ -1,5 +1,5 @@
 // Sound effects synthesized in code (royalty-free), placed by the scenes:
-// window.sfx = [{ type, at }], type one of tick, ding, whoosh, pop, chime.
+// window.sfx = [{ type, at }], type one of tick, ding, whoosh, pop, buzz, chime.
 ;(() => {
   function noise(ctx, seconds) {
     const buffer = ctx.createBuffer(
@@ -68,6 +68,13 @@
       const osc = tone(ctx, out, t, 500, 0.12, 0.4)
       osc.frequency.setValueAtTime(380, t)
       osc.frequency.exponentialRampToValueAtTime(950, t + 0.08)
+    },
+    /** A low double buzz, for a wrong answer. */
+    buzz(ctx, out, t) {
+      for (const at of [0, 0.16]) {
+        tone(ctx, out, t + at, 150, 0.14, 0.22, "square")
+        tone(ctx, out, t + at, 155, 0.14, 0.12, "sawtooth")
+      }
     },
     /** A short rising arpeggio, for the end card. */
     chime(ctx, out, t) {
