@@ -27,7 +27,7 @@
         position: absolute;
         left: 60px;
         right: 60px;
-        top: 250px;
+        top: 275px;
       }
       .frame {
         position: relative;
@@ -168,15 +168,14 @@
           ),
         }))
 
-        const helloEnd = zeze.say(1, 0.5, "happy")
-        const goEnd = zeze.say(2, helloEnd + 0.2, "wow")
-        const INTRO = Math.max(2.6, goEnd + 0.15)
-        effect("pop", 0.1)
+        // The first photo is on screen from the first frame, with a hook.
+        const INTRO = 0
+        effect("pop", 0.05)
         const starts = []
         let clock = INTRO
         list.forEach((q, i) => {
           starts.push(clock)
-          effect("whoosh", clock - 0.15)
+          if (i > 0) effect("whoosh", clock - 0.15)
           if (COMMENT) {
             for (const k of [3, 2, 1]) effect("tick", clock + THINK - k)
             zeze.mood(clock, "think")
@@ -206,10 +205,8 @@
         const byeEnd = zeze.say(7, finale + 0.7, "happy")
 
         const html = [
-          `<div data-in="0" data-out="${INTRO}" data-fadein="0.01" class="layer center" style="padding-bottom:280px">
-            <span data-in="0.1" data-fx="pop" class="badge" style="font-size:50px">Cuisine ivoirienne</span>
-            <p data-in="0.4" data-fx="up" class="big" style="font-size:118px">Devine<br><span class="accent">le plat</span></p>
-            <p data-in="0.9" data-fx="fade" class="story" style="font-size:46px;color:var(--muted)">${COMMENT ? "Tes réponses en commentaire ✍️" : `${list.length} photos · 3 secondes chacune 👇`}</p>
+          `<div data-in="-0.05" data-out="3" data-fadein="0.01" style="position:absolute;left:60px;right:60px;top:150px">
+            <span class="badge" style="font-size:42px">${PARAMS.get("hook") ?? "Tu reconnais ces plats ivoiriens ? 🍽️"}</span>
           </div>`,
         ]
         list.forEach((q, i) => {
@@ -217,7 +214,7 @@
           const next = starts[i + 1] ?? end
           const photo = credits[q.photo]
           html.push(`
-            <div data-in="${s}" data-out="${next}" data-fadein="0.25" class="q" id="q${i}">
+            <div data-in="${i ? s : -0.05}" data-out="${next}" data-fadein="${i ? 0.25 : 0.01}" class="q" id="q${i}">
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <span class="eyebrow" style="font-size:30px">Quel est ce plat&nbsp;?</span>
                 <span class="eyebrow" style="font-size:30px;color:var(--muted)">${i + 1} / ${list.length}</span>
@@ -228,7 +225,7 @@
                 ${q.options
                   .map(
                     (o, k) =>
-                      `<div class="opt" data-in="${s + 0.25 + k * 0.08}" data-fx="pop" data-good="${o === q.good}"><b>${"ABCD"[k]}</b>${o}</div>`
+                      `<div class="opt" data-in="${i ? s + 0.25 + k * 0.08 : -0.05 + k * 0.06}" data-fadein="${i ? 0.45 : 0.12}" data-fx="pop" data-good="${o === q.good}"><b>${"ABCD"[k]}</b>${o}</div>`
                   )
                   .join("")}
               </div>
@@ -246,7 +243,7 @@
           </div>`)
         html.push(endCard(finale, "Toute la culture ivoirienne"))
         html.push(
-          zeze.place({ left: 40, top: 1350, size: 230, from: 0.2, to: finale })
+          zeze.place({ left: 40, top: 1350, size: 230, from: 0, to: finale })
         )
         html.push(
           zeze.place({ left: 60, top: 1330, size: 250, from: finale + 0.4 })

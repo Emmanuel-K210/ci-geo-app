@@ -154,26 +154,20 @@
         const COMMENT = PARAMS.get("mode") === "comment"
         if (COMMENT) list.length = 3
         const THINK = COMMENT ? 8 : ANSWER
-        // The voice opens, reads each answer when it shows, then asks for
-        // the score: the timing stretches to fit it.
-        // Zézé says hello, then counts down to the first question.
-        const helloEnd = zeze.say(1, 0.5, "happy")
-        const goEnd = zeze.say(2, helloEnd + 0.2, "wow")
-        const INTRO = Math.max(
-          2.3,
-          say(
-            "intro",
-            "Quiz éclair ! Cinq questions, trois secondes chacune.",
-            0.2
-          ) + 0.2,
-          goEnd + 0.15
-        )
+        // The first question is on screen from the first frame, with a hook
+        // line above it: people decide in a second whether to keep watching.
+        const HOOK =
+          PARAMS.get("hook") ??
+          (COMMENT
+            ? "Seuls les vrais Ivoiriens font 3/3 😏"
+            : "5 questions, 3 secondes : tu fais combien ? ⚡")
+        const INTRO = 0
         const starts = []
         let clock = INTRO
-        effect("pop", 0.1)
+        effect("pop", 0.05)
         list.forEach((q, i) => {
           starts.push(clock)
-          effect("whoosh", clock - 0.15)
+          if (i > 0) effect("whoosh", clock - 0.15)
           if (COMMENT) {
             for (const k of [3, 2, 1]) effect("tick", clock + THINK - k)
             zeze.mood(clock, "think")
@@ -216,10 +210,8 @@
           zeze.say(7, finale + 0.7, "happy")
         )
         const html = [
-          `<div data-in="0" data-out="${INTRO}" data-fadein="0.01" class="layer center">
-            <span data-in="0.1" data-fx="pop" class="badge" style="font-size:52px">${COMMENT ? "Quiz du jour" : "Quiz éclair"}</span>
-            <p data-in="0.4" data-fx="up" class="big" style="font-size:118px">${COMMENT ? `3 questions<br><span class="accent">à toi de jouer</span>` : `5 questions<br><span class="accent">3 secondes</span>`}</p>
-            <p data-in="0.9" data-fx="fade" class="story" style="font-size:46px;color:var(--muted)">${COMMENT ? "Tes réponses en commentaire ✍️" : "Compte tes points 👇"}</p>
+          `<div data-in="-0.05" data-out="3" data-fadein="0.01" style="position:absolute;left:70px;right:70px;top:140px">
+            <span class="badge" style="font-size:46px;line-height:1.2;white-space:normal">${HOOK}</span>
           </div>`,
         ]
         list.forEach((q, i) => {
@@ -227,7 +219,7 @@
           const next = starts[i + 1] ?? end
           const long = q.options.some((o) => o.length > 22)
           html.push(`
-            <div data-in="${s}" data-out="${next}" data-fadein="0.25" class="q" id="q${i}">
+            <div data-in="${i ? s : -0.05}" data-out="${next}" data-fadein="${i ? 0.25 : 0.01}" class="q" id="q${i}">
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <span class="eyebrow" style="font-size:30px">${q.type}</span>
                 <span class="eyebrow" style="font-size:30px;color:var(--muted)">${i + 1} / ${list.length}</span>
@@ -237,13 +229,13 @@
               ${q.options
                 .map(
                   (o, k) =>
-                    `<div class="opt" data-in="${s + 0.25 + k * 0.08}" data-fx="left" data-good="${o === q.good}" style="font-size:${long ? 42 : 50}px"><b>${"ABCD"[k]}</b>${o}</div>`
+                    `<div class="opt" data-in="${i ? s + 0.25 + k * 0.08 : -0.05 + k * 0.06}" data-fadein="${i ? 0.45 : 0.12}" data-fx="left" data-good="${o === q.good}" style="font-size:${long ? 42 : 50}px"><b>${"ABCD"[k]}</b>${o}</div>`
                 )
                 .join("")}
             </div>`)
         })
         html.push(`
-          <div data-in="${INTRO}" data-out="${end}" data-fx="up" style="position:absolute;left:80px;top:150px">
+          <div data-in="3" data-out="${end}" data-fx="up" style="position:absolute;left:80px;top:150px">
             <span class="badge" style="font-size:40px">${COMMENT ? "Réponds en commentaire ✍️" : "Quiz éclair · Culture Ivoire"}</span>
           </div>`)
         html.push(`
@@ -258,7 +250,7 @@
           </div>`)
         html.push(endCard(finale, "Joue au quiz sur Culture Ivoire"))
         html.push(
-          zeze.place({ left: 60, top: 1190, size: 270, from: 0.2, to: finale })
+          zeze.place({ left: 60, top: 1190, size: 270, from: 0, to: finale })
         )
         html.push(
           zeze.place({ left: 60, top: 1330, size: 250, from: finale + 0.4 })

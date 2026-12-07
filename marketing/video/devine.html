@@ -64,15 +64,16 @@
           "Devine la ville ! Tu la trouves en trois secondes ?",
           0.3
         )
-        const helloEnd = zeze.say(1, 0.5, "happy")
-        zeze.mood(helloEnd, "think")
-        const K = Math.max(4, introEnd + 0.3, helloEnd + 0.3) // countdown
+        // The question and the map are there from the first frame; Zézé asks
+        // straight away instead of saying hello.
+        const askEnd = zeze.say(3, 0.4, "think")
+        const K = Math.max(3.2, introEnd + 0.3, askEnd + 0.2) // countdown
         say("trois", "Trois.", K)
         say("deux", "Deux.", K + 1)
         say("un", "Un.", K + 2)
         const R = K + 3 // the answer
-        effect("pop", 0.8)
-        effect("pop", 2)
+        effect("pop", 0.05)
+        effect("pop", 1)
         effect("tick", K)
         effect("tick", K + 1)
         effect("tick", K + 2)
@@ -92,14 +93,14 @@
         )
 
         document.getElementById("scene").innerHTML = `
-          <div data-in="0.1" data-out="${R}" data-fx="up" style="position:absolute;left:80px;top:150px">
+          <div data-in="-0.05" data-fadein="0.01" data-out="${R}" data-fx="up" style="position:absolute;left:80px;top:150px">
             <span class="badge">Devine la ville</span>
           </div>
-          <p data-in="0.4" data-out="${R}" data-fx="up" class="caption" style="top:270px;color:#eef2ee">
+          <p data-in="-0.05" data-fadein="0.01" data-out="${R}" data-fx="up" class="caption" style="top:270px;color:#eef2ee">
             Tu la trouves en 3&nbsp;secondes&nbsp;?
           </p>
           <svg id="map"></svg>
-          <p data-in="2" data-out="${R}" data-fx="up" class="story" style="position:absolute;left:330px;right:80px;top:1400px;color:#9db0a5;font-size:50px">
+          <p data-in="1" data-out="${R}" data-fx="up" class="story" style="position:absolute;left:330px;right:80px;top:1400px;color:#9db0a5;font-size:50px">
             Indice : ${hint.replace("District : ", "district ")}
           </p>
           <div data-in="${K}" data-out="${K + 0.95}" data-fadein="0.08" data-fx="pop" class="count">3</div>
@@ -114,7 +115,7 @@
             À ${Math.round(near.km)} km ${de(near.v.nom)}.<br><span style="color:#9db0a5">Tu avais trouvé&nbsp;? Dis-le en commentaire 👇</span>
           </p>
           ${endCard(E, "Joue au défi du jour")}
-          ${zeze.place({ left: 50, top: 1350, size: 250, from: 0.2, to: E, bubble: false })}
+          ${zeze.place({ left: 50, top: 1350, size: 250, from: 0, to: E, bubble: false })}
           ${zeze.place({ left: 60, top: 1330, size: 250, from: E + 0.4 })}`
 
         const marks = drawMap(document.getElementById("map"), data, {
@@ -159,7 +160,7 @@
           // A pulsing mystery point, the district lit when the hint comes,
           // the name on the map at the answer.
           halo.setAttribute("r", String(14 + 10 * Math.abs(Math.sin(t * 3))))
-          district.setAttribute("fill", t >= 2 && t < E ? "#2e4a3b" : "#213229")
+          district.setAttribute("fill", t >= 1 && t < E ? "#2e4a3b" : "#213229")
           label.setAttribute("opacity", String(span(t, R, R + 0.4)))
           document.getElementById("map").style.opacity = String(
             1 - span(t, E - 0.4, E)

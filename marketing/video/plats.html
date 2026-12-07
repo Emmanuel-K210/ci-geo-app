@@ -131,29 +131,28 @@
       setup.push(async () => {
         const credits = await fetch("photos/plats.json").then((r) => r.json())
         const zeze = await ZEZE
-        const INTRO = 2.8
-        effect("pop", 0.1)
+        // The first dish is on screen from the first frame, with a hook.
+        const INTRO = 0
+        effect("pop", 0.05)
         const html = [
-          `<div data-in="0" data-out="${INTRO}" data-fadein="0.01" class="layer center">
-            <span data-in="0.1" data-fx="pop" class="badge" style="font-size:48px">Cuisine ivoirienne</span>
-            <p data-in="0.4" data-fx="up" class="big" style="font-size:112px">${DISHES.length - 1} plats<br><span class="accent">à goûter</span></p>
-            <p data-in="0.9" data-fx="fade" class="story" style="font-size:48px;color:var(--muted)">… et une boisson 🥤</p>
+          `<div data-in="-0.05" data-out="3.5" data-fadein="0.01" style="position:absolute;left:60px;right:60px;top:160px">
+            <span class="badge" style="font-size:42px">${PARAMS.get("hook") ?? `Tu en as goûté combien sur ${DISHES.length - 1} ? 🍽️`}</span>
           </div>`,
         ]
         DISHES.forEach((dish, i) => {
           const s = INTRO + i * EACH
           const photo = credits[dish.id]
-          effect("whoosh", s - 0.15)
+          if (i > 0) effect("whoosh", s - 0.15)
           effect("pop", s + 0.35)
           html.push(`
-            <div data-in="${s}" data-out="${s + EACH}" data-fadein="0.3" data-fx="up" class="dish">
+            <div data-in="${i ? s : -0.05}" data-out="${s + EACH}" data-fadein="${i ? 0.3 : 0.01}" data-fx="up" class="dish">
               <div class="frame">
                 <img id="img${i}" src="photos/${dish.id}.jpg" alt="">
                 <p class="credit">Photo : ${photo.artist} · ${photo.license} · Wikimedia Commons</p>
                 <span class="num">${i < DISHES.length - 1 ? `${i + 1} / ${DISHES.length - 1}` : "Bonus"}</span>
               </div>
-              <p data-in="${s + 0.3}" data-fx="pop" class="big accent" style="margin-top:34px;font-size:96px">${dish.nom}</p>
-              <p data-in="${s + 0.6}" data-fx="up" class="story" style="margin-top:18px;font-size:46px">${dish.texte}</p>
+              <p data-in="${i ? s + 0.3 : -0.05}" data-fadein="${i ? 0.45 : 0.12}" data-fx="pop" class="big accent" style="margin-top:34px;font-size:96px">${dish.nom}</p>
+              <p data-in="${i ? s + 0.6 : 0.25}" data-fx="up" class="story" style="margin-top:18px;font-size:46px">${dish.texte}</p>
             </div>`)
         })
         const end = INTRO + DISHES.length * EACH
